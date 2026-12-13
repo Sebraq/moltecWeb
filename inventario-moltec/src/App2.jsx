@@ -14,6 +14,7 @@ import ClientesCRUD from './pages/ClientesCRUD2';
 import EmpleadosCRUD from './pages/EmpleadosCRUD2';
 import ProyectosCRUD from './pages/ProyectosCRUD2';
 import BitacoraCRUD from './pages/Bitacora2';
+import ContenidoCRUD from './pages/ContenidoCRUD';
 import "react-toastify/dist/ReactToastify.css";
 
 function App() {
@@ -45,6 +46,7 @@ function App() {
                             <Route path="empleados" element={<EmpleadosCRUD />} />
                             <Route path="proyectos" element={<ProyectosCRUD />} />
                             <Route path="bitacora" element={<BitacoraCRUD />} />
+                            <Route path="contenido" element={<ContenidoCRUD />} />
                             <Route path="*" element={<Navigate to="dashboard" replace />} />
                         </Route>
                         

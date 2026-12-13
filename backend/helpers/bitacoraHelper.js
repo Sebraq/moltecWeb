@@ -135,6 +135,22 @@ const construirDescripcion = (tipoEvento, detalles = {}, req) => {
 
   // 🔍 Agregar detalles específicos según el tipo de evento
   switch (tipoEvento) {
+    // 🌐 CONTENIDO Y PORTAFOLIO
+    case "CONTENIDO_ACTUALIZADO":
+      descripcion += ` - Se actualizó la sección "${detalles.seccionNombre || detalles.seccion}" del Landing Page`;
+      break;
+    case "PORTAFOLIO_PROYECTO_CREADO":
+      descripcion += ` - Se creó el proyecto de portafolio "${detalles.titulo}" (Ubicación: ${detalles.ubicacion}, Imágenes: ${detalles.cantidadImagenes ?? 0}, Landing: ${detalles.mostrarLanding ? "Sí" : "No"})`;
+      break;
+    case "PORTAFOLIO_PROYECTO_ACTUALIZADO":
+      descripcion += ` - Se actualizó el proyecto de portafolio "${detalles.titulo}" (Ubicación: ${detalles.ubicacion}, Imágenes: ${detalles.cantidadImagenes ?? 0}, Landing: ${detalles.mostrarLanding ? "Sí" : "No"})`;
+      break;
+    case "PORTAFOLIO_VISIBILIDAD_CAMBIADA":
+      descripcion += ` - Se ${detalles.mostrarLanding ? "activó" : "ocultó"} el proyecto de portafolio "${detalles.titulo}" en el Landing Page`;
+      break;
+    case "PORTAFOLIO_PROYECTO_ELIMINADO":
+      descripcion += ` - Se eliminó el proyecto de portafolio "${detalles.titulo}" (Ubicación: ${detalles.ubicacion})`;
+      break;
     case TIPOS_EVENTO.CLIENTE_CREADO:
       descripcion += ` - Cliente creado: "${detalles.nombre || ""} ${detalles.apellido || ""}"`.trim();
       if (detalles.correo) descripcion += ` (${detalles.correo})`;

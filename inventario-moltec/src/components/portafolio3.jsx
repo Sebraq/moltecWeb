@@ -12,12 +12,13 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import "./portafolio4.css";
+import contenidoApi from "../services/contenidoApi";
 
 /* ============================================
-   DATOS DE PROYECTOS
+   DATOS DE PROYECTOS (RESPALDO)
    Agregar o modificar proyectos aquí
    ============================================ */
-const projects = [
+const DEFAULT_PROJECTS = [
   {
     id: 1,
     title: "OFICINAS CORPORATIVAS PERGAMINOS",
@@ -190,11 +191,13 @@ const ImagenConSkeleton = ({ src, alt, className, onClick, role, tabIndex, onKey
    SIGUIENTE proyecto para que cuando el usuario
    navegue ya estén en caché del navegador.
    ============================================ */
-const usePrecargarProyecto = (indexActual) => {
+const usePrecargarProyecto = (indexActual, projects) => {
   useEffect(() => {
+    if (!projects || projects.length === 0) return;
     // Calcular cuál es el índice del proyecto siguiente
     const indexSiguiente = (indexActual + 1) % projects.length;
     const proyectoSiguiente = projects[indexSiguiente];
+    if (!proyectoSiguiente?.images) return;
 
     // Crear objetos Image en memoria — el navegador los descarga
     // en segundo plano y los guarda en caché
@@ -210,6 +213,33 @@ const usePrecargarProyecto = (indexActual) => {
    COMPONENTE PRINCIPAL: Portafolio
    ============================================ */
 const Portafolio = () => {
+  const [projects, setProjects] = useState(DEFAULT_PROJECTS);
+
+  useEffect(() => {
+    let active = true;
+    contenidoApi
+      .obtenerPortafolio(true)
+      .then((res) => {
+        if (!active || !Array.isArray(res?.data) || res.data.length === 0) return;
+        const mapped = res.data.slice(0, 6).map((p) => ({
+          id: p.id,
+          title: p.titulo,
+          location: p.ubicacion,
+          description: "",
+          images:
+            Array.isArray(p.imagenes) && p.imagenes.length > 0
+              ? p.imagenes
+              : [p.imagen_url].filter(Boolean),
+        }));
+        setProjects(mapped);
+      })
+      .catch(() => {
+        // Mantiene respaldo local si la API no está disponible
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   // Índice del proyecto que se está mostrando actualmente
   const [proyectoActual, setProyectoActual] = useState(0);
 
@@ -228,7 +258,7 @@ const Portafolio = () => {
   const proyecto = projects[proyectoActual];
 
   // Activa la precarga del proyecto siguiente en segundo plano
-  usePrecargarProyecto(proyectoActual);
+  usePrecargarProyecto(proyectoActual, projects);
 
   /* ============================================
      FUNCIÓN: cambiarProyecto

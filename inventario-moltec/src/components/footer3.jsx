@@ -3,10 +3,44 @@
    Pie de página con información de contacto y redes sociales
    ============================================ */
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import './footer3.css';
+import contenidoApi from '../services/contenidoApi';
+
+const DEFAULT_FOOTER = {
+  emails: ['admin@grupomolet.info', 'ingenieriamoltec@grupomolet.info'],
+  direccion: 'Zona 11, Ciudad de Guatemala, Guatemala',
+  telefono: '+502 2212-4880',
+  instagram: 'https://www.instagram.com/constructora.moltec/',
+  facebook: 'https://www.facebook.com/profile.php?id=100064695862060',
+  whatsapp: 'https://wa.me/50242164631?text=Hola%20Moltec,%20me%20gustaría%20obtener%20más%20información%20sobre%20sus%20servicios',
+};
 
 const Footer = () => {
+  const [footerData, setFooterData] = useState(DEFAULT_FOOTER);
+
+  useEffect(() => {
+    let active = true;
+    contenidoApi
+      .obtenerContenido()
+      .then((res) => {
+        if (!active || !res?.data?.footer) return;
+        const f = res.data.footer;
+        setFooterData({
+          emails: Array.isArray(f.emails) && f.emails.length > 0 ? f.emails : DEFAULT_FOOTER.emails,
+          direccion: f.direccion || DEFAULT_FOOTER.direccion,
+          telefono: f.telefono || DEFAULT_FOOTER.telefono,
+          instagram: f.instagram || DEFAULT_FOOTER.instagram,
+          facebook: f.facebook || DEFAULT_FOOTER.facebook,
+          whatsapp: f.whatsapp || DEFAULT_FOOTER.whatsapp,
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <footer className="moltec-footer">
       <div className="moltec-footer-container">
@@ -21,8 +55,12 @@ const Footer = () => {
           <div className="moltec-contact-item">
             <span className="moltec-contact-label">Email:</span>
             <span className="moltec-contact-text">
-              admin@grupomolet.info<br />
-              ingenieriamoltec@grupomolet.info
+              {footerData.emails.map((email, idx) => (
+                <React.Fragment key={idx}>
+                  {email}
+                  {idx < footerData.emails.length - 1 && <br />}
+                </React.Fragment>
+              ))}
             </span>
           </div>
 
@@ -30,7 +68,7 @@ const Footer = () => {
           <div className="moltec-contact-item">
             <span className="moltec-contact-label">Dirección:</span>
             <span className="moltec-contact-text">
-              Zona 11, Ciudad de Guatemala, Guatemala
+              {footerData.direccion}
             </span>
           </div>
 
@@ -38,7 +76,7 @@ const Footer = () => {
           <div className="moltec-contact-item">
             <span className="moltec-contact-label">Teléfono:</span>
             <span className="moltec-contact-text">
-              +502 2212-4880
+              {footerData.telefono}
             </span>
           </div>
 

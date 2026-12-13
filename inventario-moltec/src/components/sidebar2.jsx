@@ -9,6 +9,7 @@ import {
   UserCog, 
   FolderOpen, 
   FileText, 
+  Globe,
   LogOut,
   Menu,
   X
@@ -110,6 +111,13 @@ const Sidebar = ({
       id: 'proyectos',
       label: 'Proyectos',
       icon: FolderOpen,
+      color: '#4299e1',
+      requireAdmin: false
+    },
+    {
+      id: 'contenido',
+      label: 'Contenido',
+      icon: Globe,
       color: '#4299e1',
       requireAdmin: false
     },
