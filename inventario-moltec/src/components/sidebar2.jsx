@@ -118,7 +118,7 @@ const Sidebar = ({
       id: 'contenido',
       label: 'Contenido',
       icon: Globe,
-      color: '#4299e1',
+      color: '#ecc94b',
       requireAdmin: false
     },
     {

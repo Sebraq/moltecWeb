@@ -5,12 +5,13 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import "./carrusel2.css";
+import contenidoApi from "../services/contenidoApi";
 
 /* ============================================
-   CONFIGURACIÓN DE IMÁGENES
+   CONFIGURACIÓN DE IMÁGENES (RESPALDO)
    Agrega o quita imágenes según necesites
    ============================================ */
-const images = [
+const DEFAULT_IMAGES = [
   {
     src: "/imagesCarrusel/carrusel1.webp",
     alt: "Proyecto MOLTEC 1",
@@ -35,8 +36,33 @@ const images = [
 const AUTOPLAY_INTERVAL = 5000; // 5 segundos entre cambios automáticos
 
 const ImageCarousel = () => {
+  const [images, setImages] = useState(DEFAULT_IMAGES);
   // Estado: índice de la imagen actual
   const [current, setCurrent] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    contenidoApi
+      .obtenerCarrusel(true)
+      .then((res) => {
+        if (!active || !Array.isArray(res?.data) || res.data.length === 0) return;
+        const mapped = res.data.slice(0, 5).map((item) => {
+          const url = item.imagen_url?.includes('/upload/')
+            ? item.imagen_url.replace('/upload/', '/upload/f_auto,q_auto:best,dpr_auto/')
+            : item.imagen_url;
+          return {
+            src: url,
+            alt: item.titulo || "Proyecto MOLTEC",
+            objectPosition: `${item.posicion_x ?? 50}% ${item.posicion_y ?? 50}%`,
+          };
+        });
+        setImages(mapped);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
   
   // Estado: indica si las imágenes están cargando
   const [loading, setLoading] = useState(true);
@@ -138,6 +164,7 @@ const ImageCarousel = () => {
           src={img.src}
           alt={img.alt}
           className={`carousel-moltec-image ${index === current ? "active" : ""}`}
+          style={img.objectPosition ? { objectPosition: img.objectPosition } : undefined}
           loading={index === 0 ? "eager" : "lazy"} // Primera imagen carga inmediato
           aria-hidden={index !== current} // Accesibilidad
         />

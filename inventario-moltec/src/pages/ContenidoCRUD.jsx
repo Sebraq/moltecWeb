@@ -14,6 +14,8 @@ import './CRUDStyles2.css';
 const MAX_LANDING = 6;
 const REQUIRED_IMAGES = 4;
 const MAX_IMAGE_MB = 5;
+const MIN_CARRUSEL = 4;
+const MAX_CARRUSEL = 5;
 
 const styles = {
   card: {
@@ -153,6 +155,19 @@ const ContenidoCRUD = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProyecto, setEditingProyecto] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
+
+  const [carruselItems, setCarruselItems] = useState([]);
+  const [carruselModalOpen, setCarruselModalOpen] = useState(false);
+  const [editingCarrusel, setEditingCarrusel] = useState(null);
+  const [formCarrusel, setFormCarrusel] = useState({
+    titulo: '',
+    subtitulo: '',
+    posicion_x: 50,
+    posicion_y: 50,
+    mostrar_landing: true,
+    imagenFile: null,
+    previewUrl: '',
+  });
   const [formProyecto, setFormProyecto] = useState({
     titulo: '',
     ubicacion: '',
@@ -168,9 +183,10 @@ const ContenidoCRUD = () => {
   const cargarDatos = async () => {
     setLoading(true);
     try {
-      const [contRes, portRes] = await Promise.all([
+      const [contRes, portRes, carruselRes] = await Promise.all([
         contenidoApi.obtenerContenido(),
         contenidoApi.obtenerPortafolio(false),
+        contenidoApi.obtenerCarrusel(false),
       ]);
 
       const data = contRes.data || {};
@@ -203,6 +219,7 @@ const ContenidoCRUD = () => {
       }
 
       setProyectos(portRes.data || []);
+      setCarruselItems(carruselRes.data || []);
     } catch (error) {
       toast.error(`Error al cargar contenido: ${error.message}`);
     } finally {
@@ -212,6 +229,8 @@ const ContenidoCRUD = () => {
 
   const activosEnLanding = proyectos.filter((p) => Boolean(p.mostrar_landing)).length;
   const limiteAlcanzado = activosEnLanding >= MAX_LANDING;
+  const carruselActivos = carruselItems.filter((c) => Boolean(c.mostrar_landing)).length;
+  const carruselLimiteAlcanzado = carruselActivos >= MAX_CARRUSEL;
 
   const handleSaveQuienesSomos = async (e) => {
     e.preventDefault();
@@ -448,6 +467,124 @@ const ContenidoCRUD = () => {
     }
   };
 
+  // ==========================================
+  // CARRUSEL PRINCIPAL
+  // ==========================================
+
+  const openNewCarruselModal = () => {
+    setEditingCarrusel(null);
+    setFormCarrusel({
+      titulo: '',
+      subtitulo: '',
+      posicion_x: 50,
+      posicion_y: 50,
+      mostrar_landing: !carruselLimiteAlcanzado,
+      imagenFile: null,
+      previewUrl: '',
+    });
+    setCarruselModalOpen(true);
+  };
+
+  const openEditCarruselModal = (item) => {
+    setEditingCarrusel(item);
+    setFormCarrusel({
+      titulo: item.titulo,
+      subtitulo: item.subtitulo || '',
+      posicion_x: item.posicion_x ?? 50,
+      posicion_y: item.posicion_y ?? 50,
+      mostrar_landing: Boolean(item.mostrar_landing),
+      imagenFile: null,
+      previewUrl: item.imagen_url,
+    });
+    setCarruselModalOpen(true);
+  };
+
+  const handleCarruselImageChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toast.error('Por favor selecciona una imagen válida');
+      return;
+    }
+    if (file.size > MAX_IMAGE_MB * 1024 * 1024) {
+      toast.error(`La imagen debe pesar máximo ${MAX_IMAGE_MB} MB`);
+      return;
+    }
+    setFormCarrusel((prev) => ({
+      ...prev,
+      imagenFile: file,
+      previewUrl: URL.createObjectURL(file),
+    }));
+  };
+
+  const handleSubmitCarrusel = async (e) => {
+    e.preventDefault();
+    if (!formCarrusel.titulo.trim()) {
+      toast.error('El título es obligatorio');
+      return;
+    }
+    if (!editingCarrusel && !formCarrusel.imagenFile) {
+      toast.error('La imagen es obligatoria');
+      return;
+    }
+
+    setSavingSection('carrusel');
+    try {
+      const fd = new FormData();
+      fd.append('titulo', formCarrusel.titulo.trim());
+      fd.append('subtitulo', formCarrusel.subtitulo.trim());
+      fd.append('posicion_x', String(formCarrusel.posicion_x));
+      fd.append('posicion_y', String(formCarrusel.posicion_y));
+      fd.append('mostrar_landing', String(formCarrusel.mostrar_landing));
+      if (formCarrusel.imagenFile) {
+        fd.append('imagen', formCarrusel.imagenFile);
+      }
+
+      if (editingCarrusel) {
+        const res = await contenidoApi.actualizarCarruselItem(editingCarrusel.id, fd);
+        setCarruselItems((prev) =>
+          prev.map((c) => (c.id === editingCarrusel.id ? res.data : c))
+        );
+        toast.success('Entrada de carrusel actualizada');
+      } else {
+        const res = await contenidoApi.crearCarruselItem(fd);
+        setCarruselItems((prev) => [res.data, ...prev]);
+        toast.success('Entrada de carrusel creada');
+      }
+      setCarruselModalOpen(false);
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setSavingSection('');
+    }
+  };
+
+  const handleToggleCarrusel = async (item) => {
+    const nuevoEstado = !item.mostrar_landing;
+    try {
+      const res = await contenidoApi.toggleVisibilidadCarrusel(item.id, nuevoEstado);
+      setCarruselItems((prev) =>
+        prev.map((c) => (c.id === item.id ? res.data : c))
+      );
+      toast.success(res.message);
+    } catch (error) {
+      toast.error(error.message);
+    }
+  };
+
+  const handleDeleteCarrusel = async (item) => {
+    if (!window.confirm(`¿Eliminar la entrada "${item.titulo}" del carrusel?`)) {
+      return;
+    }
+    try {
+      await contenidoApi.eliminarCarruselItem(item.id);
+      setCarruselItems((prev) => prev.filter((c) => c.id !== item.id));
+      toast.success('Entrada eliminada');
+    } catch (error) {
+      toast.error(error.message);
+    }
+  };
+
   if (loading) {
     return (
       <div className="crud-container">
@@ -467,6 +604,97 @@ const ContenidoCRUD = () => {
           <p className="crud-subtitle">
             Administra la información pública del Landing Page y los proyectos del Portafolio.
           </p>
+        </div>
+      </div>
+
+      {/* 4. CARRUSEL PRINCIPAL */}
+      <div style={styles.card}>
+        <div style={styles.toolbar}>
+          <div>
+            <h2 style={{ ...styles.sectionTitle, borderBottom: 'none', paddingBottom: 0, marginBottom: '8px' }}>
+              Carrusel Principal
+            </h2>
+            <span style={styles.counter(carruselLimiteAlcanzado || carruselActivos < MIN_CARRUSEL)}>
+              Entradas activas: {carruselActivos} / {MAX_CARRUSEL} (mínimo {MIN_CARRUSEL})
+            </span>
+          </div>
+          <button type="button" className="crud-btn crud-btn-primary" onClick={openNewCarruselModal}>
+            <Plus size={18} />
+            Nueva Entrada
+          </button>
+        </div>
+
+        <div className="crud-table-container">
+          <table className="crud-table">
+            <thead>
+              <tr>
+                <th>Imagen</th>
+                <th>Título</th>
+                <th>Subtítulo</th>
+                <th>Mostrar en Landing</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {carruselItems.length === 0 ? (
+                <tr>
+                  <td colSpan={5} style={{ textAlign: 'center', padding: '24px', color: '#718096' }}>
+                    No hay entradas en el carrusel aún.
+                  </td>
+                </tr>
+              ) : (
+                carruselItems.map((item) => {
+                  const isChecked = Boolean(item.mostrar_landing);
+                  return (
+                    <tr key={item.id}>
+                      <td>
+                        <img
+                          src={item.imagen_url}
+                          alt={item.titulo}
+                          style={{
+                            ...styles.thumb,
+                            objectPosition: `${item.posicion_x ?? 50}% ${item.posicion_y ?? 50}%`,
+                          }}
+                        />
+                      </td>
+                      <td><strong>{item.titulo}</strong></td>
+                      <td>{item.subtitulo || '—'}</td>
+                      <td>
+                        <label className="switch-label">
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => handleToggleCarrusel(item)}
+                          />
+                          <span>{isChecked ? 'Visible' : 'Oculto'}</span>
+                        </label>
+                      </td>
+                      <td>
+                        <div className="crud-actions" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                          <button
+                            type="button"
+                            className="crud-btn crud-btn-icon crud-btn-warning"
+                            title="Editar"
+                            onClick={() => openEditCarruselModal(item)}
+                          >
+                            <Edit2 size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            className="crud-btn crud-btn-icon crud-btn-danger"
+                            title="Eliminar"
+                            onClick={() => handleDeleteCarrusel(item)}
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -635,7 +863,7 @@ const ContenidoCRUD = () => {
         </div>
       </div>
 
-      {/* 4. FOOTER */}
+      {/* 5. FOOTER */}
       <form style={styles.card} onSubmit={handleSaveFooter}>
         <h2 style={styles.sectionTitle}>Footer</h2>
         <div style={styles.formGroup}>
@@ -679,6 +907,181 @@ const ContenidoCRUD = () => {
           {savingSection === 'footer' ? 'Guardando...' : 'Guardar cambios'}
         </button>
       </form>
+
+      {/* MODAL NUEVO / EDITAR CARRUSEL */}
+      {carruselModalOpen && (
+        <div className="crud-modal-overlay" onClick={() => setCarruselModalOpen(false)}>
+          <div className="crud-modal-content" onClick={(e) => e.stopPropagation()}>
+            <div style={styles.modalHeader}>
+              <h2 className="crud-modal-title" style={{ margin: 0 }}>
+                {editingCarrusel ? 'Editar Entrada de Carrusel' : 'Nueva Entrada de Carrusel'}
+              </h2>
+              <button
+                type="button"
+                className="crud-btn crud-btn-icon crud-btn-light"
+                onClick={() => setCarruselModalOpen(false)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form className="crud-modal-form" onSubmit={handleSubmitCarrusel}>
+              <div className="crud-modal-full-width" style={styles.formGroup}>
+                <label style={styles.label}>Título *</label>
+                <input
+                  type="text"
+                  style={styles.input}
+                  value={formCarrusel.titulo}
+                  onChange={(e) => setFormCarrusel({ ...formCarrusel, titulo: e.target.value })}
+                  placeholder="Ej. CONSTRUCCIÓN DE ALTA CALIDAD"
+                  required
+                />
+              </div>
+
+              <div className="crud-modal-full-width" style={styles.formGroup}>
+                <label style={styles.label}>Subtítulo (opcional)</label>
+                <input
+                  type="text"
+                  style={styles.input}
+                  value={formCarrusel.subtitulo}
+                  onChange={(e) => setFormCarrusel({ ...formCarrusel, subtitulo: e.target.value })}
+                  placeholder="Ej. Soluciones integrales para tu proyecto"
+                />
+              </div>
+
+              <div className="crud-modal-full-width" style={styles.formGroup}>
+                <label style={styles.label}>
+                  Imagen (1 obligatoria, máx. {MAX_IMAGE_MB} MB) {editingCarrusel ? '— opcional si deseas reemplazarla' : '*'}
+                </label>
+                <input type="file" accept="image/*" onChange={handleCarruselImageChange} />
+
+                {formCarrusel.previewUrl && (
+                  <div style={{ marginTop: '12px' }}>
+                    <div
+                      style={{
+                        position: 'relative',
+                        width: '100%',
+                        height: '190px',
+                        borderRadius: '8px',
+                        overflow: 'hidden',
+                        border: '1px solid var(--border-color)',
+                      }}
+                    >
+                      <img
+                        src={formCarrusel.previewUrl}
+                        alt="Vista previa carrusel"
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          objectPosition: `${formCarrusel.posicion_x}% ${formCarrusel.posicion_y}%`,
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormCarrusel((prev) => ({
+                            ...prev,
+                            imagenFile: null,
+                            previewUrl: '',
+                          }))
+                        }
+                        title="Eliminar imagen"
+                        style={{
+                          position: 'absolute',
+                          top: '8px',
+                          right: '8px',
+                          zIndex: 10,
+                          width: '26px',
+                          height: '26px',
+                          borderRadius: '50%',
+                          border: 'none',
+                          background: 'rgba(220, 38, 38, 0.95)',
+                          color: '#ffffff',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: 'pointer',
+                          padding: 0,
+                          boxShadow: '0 2px 4px rgba(0,0,0,0.4)',
+                        }}
+                      >
+                        <X size={14} color="#ffffff" strokeWidth={2.5} />
+                      </button>
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginTop: '10px' }}>
+                      <div>
+                        <label style={{ ...styles.label, fontSize: '0.8rem' }}>
+                          Ajuste Horizontal: {formCarrusel.posicion_x}%
+                        </label>
+                        <input
+                          type="range"
+                          min="0"
+                          max="100"
+                          value={formCarrusel.posicion_x}
+                          onChange={(e) =>
+                            setFormCarrusel({ ...formCarrusel, posicion_x: Number(e.target.value) })
+                          }
+                          style={{ width: '100%' }}
+                        />
+                      </div>
+                      <div>
+                        <label style={{ ...styles.label, fontSize: '0.8rem' }}>
+                          Ajuste Vertical: {formCarrusel.posicion_y}%
+                        </label>
+                        <input
+                          type="range"
+                          min="0"
+                          max="100"
+                          value={formCarrusel.posicion_y}
+                          onChange={(e) =>
+                            setFormCarrusel({ ...formCarrusel, posicion_y: Number(e.target.value) })
+                          }
+                          style={{ width: '100%' }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="crud-modal-full-width" style={styles.formGroup}>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: 'var(--text-secondary)' }}>
+                  <input
+                    type="checkbox"
+                    checked={formCarrusel.mostrar_landing}
+                    onChange={(e) =>
+                      setFormCarrusel({ ...formCarrusel, mostrar_landing: e.target.checked })
+                    }
+                  />
+                  <span>Mostrar en página principal</span>
+                </label>
+              </div>
+
+              <div className="crud-modal-actions">
+                <button
+                  type="button"
+                  className="crud-btn crud-btn-secondary"
+                  onClick={() => setCarruselModalOpen(false)}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="crud-btn crud-btn-primary"
+                  disabled={savingSection === 'carrusel'}
+                >
+                  {savingSection === 'carrusel'
+                    ? 'Guardando...'
+                    : editingCarrusel
+                    ? 'Actualizar'
+                    : 'Crear Entrada'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* MODAL NUEVO / EDITAR PROYECTO */}
       {modalOpen && (

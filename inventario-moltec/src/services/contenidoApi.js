@@ -75,6 +75,47 @@ const contenidoApi = {
     });
     return handleResponse(res);
   },
+
+  async obtenerCarrusel(soloLanding = false) {
+    const query = soloLanding ? '?landing=true' : '';
+    const res = await fetch(`${API_URL}/carrusel${query}`);
+    return handleResponse(res);
+  },
+
+  async crearCarruselItem(formData) {
+    const res = await fetch(`${API_URL}/carrusel`, {
+      method: 'POST',
+      headers: getAuthHeaders(false),
+      body: formData,
+    });
+    return handleResponse(res);
+  },
+
+  async actualizarCarruselItem(id, formData) {
+    const res = await fetch(`${API_URL}/carrusel/${id}`, {
+      method: 'PUT',
+      headers: getAuthHeaders(false),
+      body: formData,
+    });
+    return handleResponse(res);
+  },
+
+  async toggleVisibilidadCarrusel(id, mostrarLanding) {
+    const res = await fetch(`${API_URL}/carrusel/${id}/visibilidad`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(true),
+      body: JSON.stringify({ mostrar_landing: mostrarLanding }),
+    });
+    return handleResponse(res);
+  },
+
+  async eliminarCarruselItem(id) {
+    const res = await fetch(`${API_URL}/carrusel/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(true),
+    });
+    return handleResponse(res);
+  },
 };
 
 export default contenidoApi;

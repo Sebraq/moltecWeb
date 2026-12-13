@@ -13,6 +13,7 @@ const bitacoraRoutes = require('./routes/bitacora');
 const contactoRoutes = require('./routes/contacto'); // 🆕 RUTA PÚBLICA
 const contenidoRoutes = require('./routes/contenido');
 const portafolioRoutes = require('./routes/portafolio');
+const carruselRoutes = require('./routes/carrusel');
 
 const app = express();
 app.disable('x-powered-by');
@@ -68,6 +69,7 @@ app.use('/api/contacto', contactoRoutes);
 // 🌐 RUTAS DE CONTENIDO Y PORTAFOLIO (Públicas para lectura, Admin para escritura)
 app.use('/api/contenido', contenidoRoutes);
 app.use('/api/portafolio', portafolioRoutes);
+app.use('/api/carrusel', carruselRoutes);
 
 // ruta protegida de prueba
 const { verifyToken } = require('./middleware/authMiddleware');

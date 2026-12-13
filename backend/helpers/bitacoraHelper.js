@@ -151,6 +151,18 @@ const construirDescripcion = (tipoEvento, detalles = {}, req) => {
     case "PORTAFOLIO_PROYECTO_ELIMINADO":
       descripcion += ` - Se eliminó el proyecto de portafolio "${detalles.titulo}" (Ubicación: ${detalles.ubicacion})`;
       break;
+    case "CARRUSEL_CREADO":
+      descripcion += ` - Se creó la entrada de carrusel "${detalles.titulo}" (Landing: ${detalles.mostrarLanding ? "Sí" : "No"})`;
+      break;
+    case "CARRUSEL_ACTUALIZADO":
+      descripcion += ` - Se actualizó la entrada de carrusel "${detalles.titulo}" (Landing: ${detalles.mostrarLanding ? "Sí" : "No"})`;
+      break;
+    case "CARRUSEL_VISIBILIDAD_CAMBIADA":
+      descripcion += ` - Se ${detalles.mostrarLanding ? "activó" : "ocultó"} la entrada de carrusel "${detalles.titulo}"`;
+      break;
+    case "CARRUSEL_ELIMINADO":
+      descripcion += ` - Se eliminó la entrada de carrusel "${detalles.titulo}"`;
+      break;
     case TIPOS_EVENTO.CLIENTE_CREADO:
       descripcion += ` - Cliente creado: "${detalles.nombre || ""} ${detalles.apellido || ""}"`.trim();
       if (detalles.correo) descripcion += ` (${detalles.correo})`;
