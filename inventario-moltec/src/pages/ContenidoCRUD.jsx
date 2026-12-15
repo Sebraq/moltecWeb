@@ -667,6 +667,7 @@ const ContenidoCRUD = () => {
               ) : (
                 carruselItems.map((item) => {
                   const isChecked = Boolean(item.mostrar_landing);
+                  const disabled = !isChecked && carruselLimiteAlcanzado;
                   return (
                     <tr key={item.id}>
                       <td>
@@ -682,10 +683,18 @@ const ContenidoCRUD = () => {
                       <td><strong>{item.titulo}</strong></td>
                       <td>{item.subtitulo || '—'}</td>
                       <td>
-                        <label className="switch-label">
+                        <label
+                          className={`switch-label ${disabled ? 'disabled' : ''}`}
+                          title={
+                            disabled
+                              ? `Se alcanzó el límite de ${MAX_CARRUSEL} entradas en el Carrusel`
+                              : 'Activar/desactivar en Carrusel Principal'
+                          }
+                        >
                           <input
                             type="checkbox"
                             checked={isChecked}
+                            disabled={disabled}
                             onChange={() => handleToggleCarrusel(item)}
                           />
                           <span>{isChecked ? 'Visible' : 'Oculto'}</span>
@@ -1085,10 +1094,34 @@ const ContenidoCRUD = () => {
               </div>
 
               <div className="crud-modal-full-width" style={styles.formGroup}>
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: 'var(--text-secondary)' }}>
+                <label
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    cursor:
+                      !formCarrusel.mostrar_landing &&
+                      carruselLimiteAlcanzado &&
+                      !editingCarrusel?.mostrar_landing
+                        ? 'not-allowed'
+                        : 'pointer',
+                    color: 'var(--text-secondary)',
+                    opacity:
+                      !formCarrusel.mostrar_landing &&
+                      carruselLimiteAlcanzado &&
+                      !editingCarrusel?.mostrar_landing
+                        ? 0.5
+                        : 1,
+                  }}
+                >
                   <input
                     type="checkbox"
                     checked={formCarrusel.mostrar_landing}
+                    disabled={
+                      !formCarrusel.mostrar_landing &&
+                      carruselLimiteAlcanzado &&
+                      !editingCarrusel?.mostrar_landing
+                    }
                     onChange={(e) =>
                       setFormCarrusel({ ...formCarrusel, mostrar_landing: e.target.checked })
                     }
