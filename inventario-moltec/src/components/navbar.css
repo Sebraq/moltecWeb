@@ -190,6 +190,7 @@
 
   .navbar.scrolled {
     padding: 8px 5%;
+    backdrop-filter: none;
   }
 
   .logo {

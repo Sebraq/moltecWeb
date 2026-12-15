@@ -244,7 +244,13 @@
   
   .moltec-contact-info {
     flex-direction: column;
+    align-items: center;
     gap: 15px;
+  }
+
+  .moltec-contact-item {
+    width: 100%;
+    align-items: center;
   }
   
   .moltec-contact-text {
