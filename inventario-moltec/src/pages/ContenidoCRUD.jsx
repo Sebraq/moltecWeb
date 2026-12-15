@@ -155,6 +155,7 @@ const ContenidoCRUD = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProyecto, setEditingProyecto] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [isDraggingCarrusel, setIsDraggingCarrusel] = useState(false);
 
   const [carruselItems, setCarruselItems] = useState([]);
   const [carruselModalOpen, setCarruselModalOpen] = useState(false);
@@ -499,8 +500,7 @@ const ContenidoCRUD = () => {
     setCarruselModalOpen(true);
   };
 
-  const handleCarruselImageChange = (e) => {
-    const file = e.target.files?.[0];
+  const setCarruselImageFile = (file) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       toast.error('Por favor selecciona una imagen válida');
@@ -515,6 +515,28 @@ const ContenidoCRUD = () => {
       imagenFile: file,
       previewUrl: URL.createObjectURL(file),
     }));
+  };
+
+  const handleCarruselImageChange = (e) => {
+    const file = e.target.files?.[0];
+    setCarruselImageFile(file);
+  };
+
+  const handleCarruselDragOver = (e) => {
+    e.preventDefault();
+    setIsDraggingCarrusel(true);
+  };
+
+  const handleCarruselDragLeave = (e) => {
+    e.preventDefault();
+    setIsDraggingCarrusel(false);
+  };
+
+  const handleCarruselDrop = (e) => {
+    e.preventDefault();
+    setIsDraggingCarrusel(false);
+    const file = e.dataTransfer.files?.[0];
+    setCarruselImageFile(file);
   };
 
   const handleSubmitCarrusel = async (e) => {
@@ -953,7 +975,24 @@ const ContenidoCRUD = () => {
                 <label style={styles.label}>
                   Imagen (1 obligatoria, máx. {MAX_IMAGE_MB} MB) {editingCarrusel ? '— opcional si deseas reemplazarla' : '*'}
                 </label>
-                <input type="file" accept="image/*" onChange={handleCarruselImageChange} />
+                <div
+                  onDragOver={handleCarruselDragOver}
+                  onDragLeave={handleCarruselDragLeave}
+                  onDrop={handleCarruselDrop}
+                  style={{
+                    border: `2px dashed ${isDraggingCarrusel ? 'var(--color-primary, #4299e1)' : 'var(--border-color)'}`,
+                    borderRadius: 'var(--radius-md)',
+                    padding: '18px',
+                    textAlign: 'center',
+                    background: isDraggingCarrusel ? 'rgba(66, 153, 225, 0.1)' : 'var(--bg-input, #132230)',
+                    transition: 'all 0.2s',
+                  }}
+                >
+                  <p style={{ margin: '0 0 10px 0', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+                    Arrastra y suelta tu imagen aquí, o selecciónala desde tu dispositivo
+                  </p>
+                  <input type="file" accept="image/*" onChange={handleCarruselImageChange} />
+                </div>
 
                 {formCarrusel.previewUrl && (
                   <div style={{ marginTop: '12px' }}>
